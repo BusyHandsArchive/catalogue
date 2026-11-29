@@ -1,0 +1,4 @@
+mediapipe==1.2.3
+numpy
+pyarrow
+huggingface_hub>=0.29

@@ -1,0 +1,70 @@
+name: Dataset pipeline
+
+# Every 30 minutes: hand-track new uploads, publish approved clips to Hugging Face, remove ones that
+# are no longer approved, and refresh catalogue/. Run it by hand from the Actions tab any time.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run every step even if the quick check finds nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dataset-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Anything to do?
+        id: check
+        run: |
+          if [ "${{ inputs.force }}" = "true" ] || [ "$(date -u +%H)" = "03" ]; then echo "work=yes" >> "$GITHUB_OUTPUT"
+          else python pipeline/run.py --check >> "$GITHUB_OUTPUT"; fi
+          cat "$GITHUB_OUTPUT"
+
+      - name: Install ffmpeg
+        if: steps.check.outputs.work == 'yes'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Cache the hand model
+        if: steps.check.outputs.work == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: pipeline/.cache
+          key: hand-landmarker-float16-v1
+
+      - name: Install Python packages
+        if: steps.check.outputs.work == 'yes'
+        run: pip install -q -r pipeline/requirements.txt
+
+      - name: Run the pipeline
+        if: steps.check.outputs.work == 'yes'
+        run: python pipeline/run.py
+
+      - name: Commit the catalogue
+        if: steps.check.outputs.work == 'yes'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalogue
+          if git diff --cached --quiet; then echo "catalogue unchanged"; else
+            git commit -m "Update catalogue" && git push
+          fi
