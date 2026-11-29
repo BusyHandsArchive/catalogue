@@ -11,7 +11,7 @@
 
 env   SUPABASE_SERVICE_ROLE_KEY  required
       HF_TOKEN                   needed for steps 2-3 (without it the run tracks only)
-      HF_REPO                    default BusyHandsArchive/busyhands
+      HF_REPO                    default BusyHands/busyhands
 usage python pipeline/run.py [--dry-run DIR] [--limit N] [--check]
       --dry-run DIR  tracking runs for real; the dataset is written to DIR instead of Hugging Face
       --check        print whether there is any work (for the workflow to skip installs), no heavy imports
@@ -32,7 +32,7 @@ import urllib.request
 from pathlib import Path
 
 SUPABASE_URL = "https://aobiezxxlvfdtitjtipe.supabase.co"
-HF_REPO = os.environ.get("HF_REPO", "BusyHandsArchive/busyhands")
+HF_REPO = os.environ.get("HF_REPO", "BusyHands/busyhands")
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 MODEL = HERE / ".cache" / "hand_landmarker.task"
