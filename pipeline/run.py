@@ -473,7 +473,7 @@ def run_dataset(repo, work, limit, write_db):
             log(f"  FAILED to publish {cid[:8]}: {e}")
 
     rows = [row(approved[k], names, published.get(k)) for k in published if k in approved and k in in_repo]
-    if rows and (repo.read("README.md") or "") != card(rows):
+    if (repo.read("README.md") or "") != card(rows):
         repo.commit([("README.md", card(rows).encode())], [], "Update dataset card")
     return rows
 
